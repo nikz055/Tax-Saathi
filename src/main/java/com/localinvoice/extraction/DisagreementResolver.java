@@ -65,6 +65,7 @@ final class DisagreementResolver {
         values = values.withLines(resolver.repairOneLine(values.amounts(), values.lines()));
         values = resolver.resolveAmounts(values);
         values = values.withLines(resolver.completeRates(values.lines()));
+        resolver.askAboutMissingItemValues(values.lines());
         return new ExtractedInvoice(values, List.copyOf(issues));
     }
 
@@ -159,6 +160,42 @@ final class DisagreementResolver {
             lines.add(completed);
         }
         return lines;
+    }
+
+    /**
+     * An empty value was either skipped by the model or never printed, and nothing here can tell which.
+     * So a person looks, and can leave it empty. Free items are not worth the question.
+     */
+    private void askAboutMissingItemValues(List<Line> lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            Line line = lines.get(i);
+            if (line.taxableValue() == null || line.taxableValue().signum() == 0) {
+                continue;
+            }
+            String prefix = "lines[" + (i + 1) + "].";
+            if (line.hsnSac() == null) {
+                askAbout(prefix + "hsnSac", "an HSN or SAC code");
+            }
+            if (line.quantity() == null && !isPriceOfOnePiece(line)) {
+                askAbout(prefix + "quantity", "a quantity");
+            }
+            if (line.rate() == null && (line.quantity() == null || line.quantity().compareTo(BigDecimal.ONE) != 0)) {
+                askAbout(prefix + "rate", "a price for one piece");
+            }
+        }
+    }
+
+    /** Then the missing quantity can only be 1. Some shops print the price with tax. */
+    private static boolean isPriceOfOnePiece(Line line) {
+        return line.rate() != null && (Arithmetic.isCloseForLine(line.rate(), line.taxableValue())
+                || line.tax() != null
+                        && Arithmetic.isCloseForLine(line.rate(), line.taxableValue().add(line.tax())));
+    }
+
+    private void askAbout(String field, String expected) {
+        if (issues.stream().noneMatch(issue -> issue.field().equals(field))) {
+            issues.add(Issue.error(Rule.NOT_CONFIRMED, field, expected, null));
+        }
     }
 
     /** Confirmed when the whole number stands right after a caption such as "Invoice No". */

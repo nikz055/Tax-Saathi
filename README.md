@@ -81,15 +81,15 @@ A first benchmark on 7 real invoices, with labels typed by hand:
 
 | | qwen3.5:4b | phi4-mini | granite4.2:3b |
 |---|---|---|---|
-| Wrong GST values in invoices marked clean | 0 of 6 | 0 of 5 | 0 of 5 |
-| Invoices that needed no typing | 6 of 7 | 5 of 7 | 5 of 7 |
+| Wrong GST values in invoices marked clean | 0 of 5 | 0 of 4 | 0 of 4 |
+| Invoices marked clean and right, so nothing to do | 5 of 7 | 4 of 7 | 4 of 7 |
 | Key fields right | 63 of 63 | 62 of 63 | 60 of 63 |
 
 Seven invoices are too few to prove anything, and the prompts were tuned on the same seven. The target is wrong values in fewer than 2% of clean invoices, and showing that takes about 150 of them. Until then, compare clean invoices with the PDF too. [Details and how to run it](docs/benchmark.md).
 
 ## Tests
 
-`.\mvnw.cmd verify` runs 291 tests against a real PostgreSQL. It then takes one invoice from upload to Excel in containers that have no network, which proves that the app works offline. A stand-in answers for the model there, so this does not measure accuracy.
+`.\mvnw.cmd verify` runs 305 tests against a real PostgreSQL. It then takes one invoice from upload to Excel in containers that have no network, which proves that the app works offline. A stand-in answers for the model there, so this does not measure accuracy.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the rules the code must keep and the test that enforces each one.
 

@@ -4,17 +4,19 @@ The benchmark lets each candidate model read the same labelled invoices through 
 
 ## Result so far
 
-18 December 2026, prompt v2, 7 real invoices:
+31 December 2026, prompt v2, 7 real invoices:
 
 | | qwen3.5:4b | phi4-mini | granite4.2:3b |
 |---|---|---|---|
-| Wrong GST values in invoices marked clean | 0 of 6 | 0 of 5 | 0 of 5 |
-| Invoices that needed no typing | 6 of 7 | 5 of 7 | 5 of 7 |
+| Wrong GST values in invoices marked clean | 0 of 5 | 0 of 4 | 0 of 4 |
+| Invoices marked clean and right, so nothing to do | 5 of 7 | 4 of 7 | 4 of 7 |
 | Key fields right | 63 of 63 | 62 of 63 | 60 of 63 |
 | All invoice fields right | 91 of 91 | 90 of 91 | 88 of 91 |
-| Item fields right | 82 of 90 | 83 of 90 | 87 of 90 |
+| Item fields right | 83 of 90 | 83 of 90 | 87 of 90 |
 
-**How far to trust this:** not far yet. The prompts and corrections were tuned on these same 7 invoices, so the scores are optimistic. None of the 7 shows a buyer GSTIN. With 0 errors in 6 clean invoices, the true error rate could still be as high as 39% (95% confidence). Showing that it is below 2% takes about 150 clean invoices without an error.
+**How far to trust this:** not far yet. The prompts and corrections were tuned on these same 7 invoices, so the scores are optimistic. None of the 7 shows a buyer GSTIN. With 0 errors in 5 clean invoices, the true error rate could still be as high as 45% (95% confidence). Showing that it is below 2% takes about 150 clean invoices without an error.
+
+One invoice charges for delivery without printing an HSN or SAC code. The app asks a person about it, so it no longer counts as clean.
 
 The invoices themselves are private and not in this repository.
 

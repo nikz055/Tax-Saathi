@@ -172,6 +172,22 @@ class ReviewTest {
         assertThat(jdbc.sql("SELECT count(*) FROM field_correction").query(Long.class).single()).isZero();
     }
 
+    /** Some invoices really print no code, so the person can say so. Otherwise they could never be approved. */
+    @Test
+    void missingCodeWaitsForAPersonWhoCanLeaveItEmpty() throws Exception {
+        long id = read(LINES.replace("\"8544\"", "\"\""), "");
+        ObjectNode view = view(id);
+        assertThat(view.at("/invoice/status").stringValue()).isEqualTo("NEEDS_REVIEW");
+        assertThat(rules(view)).containsExactly("NOT_CONFIRMED lines[2].hsnSac");
+        assertThat(view.at("/issues/0/canBeConfirmed").booleanValue()).isTrue();
+
+        ObjectNode edit = editOf(view);
+        edit.putArray("checkedIssues").add(view.at("/issues/0/id").longValue());
+        ObjectNode checked = call(patch(path(id)), edit, 200);
+        assertThat(checked.at("/invoice/status").stringValue()).isEqualTo("CLEAN");
+        call(post(path(id) + "/approve"), version(checked), 200);
+    }
+
     @Test
     void doubtStaysUntilAPersonConfirmsIt() throws Exception {
         long id = read(LINES.replace("\"8544\"", "\"7777\""), "");
