@@ -6,6 +6,7 @@ Open an invoice to see the PDF beside the values. Problems are orange and keep t
 
 - Correct a value, then choose **Save and check** (Ctrl+S). Every rule runs again on the new values.
 - When the app doubts a value that is right, choose **Matches the PDF**. This settles a doubt about the reading, never a failed rule.
+- When an item has no HSN code, quantity or price, look for it in the PDF. If it really is not printed, choose **Leave it empty**.
 - Choose **Approve** (Ctrl+Enter) when no problem is left. The next waiting invoice opens.
 - **Reopen** takes an approval back.
 - For a second copy, or an invoice that is not the client's, choose **Leave out** in the row's menu. Nothing is deleted, and **Put back** undoes it.

@@ -22,7 +22,7 @@ class DisagreementResolverTest {
             TAX INVOICE
             Order Date: 01/11/2026 Invoice No: B-2/26 Invoice Date: 05/11/2026
             Seller GSTIN 29CCCCC0000C1ZG Buyer GSTIN 32AAAAA0000A1ZB
-            Cable 1 253.39 253.39 18% 45.61
+            Cable 8544 1 253.39 253.39 18% 45.61
             Taxable 253.39 IGST 45.61 Round off -0.40 Total 298.60
             """);
     private static final Amounts RIGHT = amounts("253.39", "45.61", "-0.40", "298.60");
@@ -99,7 +99,8 @@ class DisagreementResolverTest {
                 new RawInvoice.Line("TOTAL:", "", "1", "85.50", "560.50", "9", "42.75", "42.75", "0.00"));
         ExtractedInvoice result = DisagreementResolver.resolve(pdf, CLIENT,
                 InvoiceAssembler.assemble(pdf, header, lines));
-        assertThat(result.issues()).noneMatch(Issue::isError);
+        assertThat(result.issues()).filteredOn(Issue::isError).extracting(Issue::field)
+                .as("only the lamp's HSN code, which this invoice does not print").containsExactly("lines[1].hsnSac");
         assertThat(result.values().supplierGstin()).isEqualTo("32BBBBB0000B1Z2");
         assertThat(result.values().amounts().taxableValue()).isEqualTo("475.00");
         assertThat(result.values().amounts().cgst()).isEqualTo("42.75");
@@ -157,6 +158,37 @@ class DisagreementResolverTest {
                 issue -> issue.field().startsWith("lines"));
     }
 
+    /** One piece often has no quantity, and free delivery often has no code. */
+    @ParameterizedTest
+    @CsvSource({"9401, 2, 500.00, 1000.00", "9401, , 1000.00, 1000.00", "9401, , 1180.00, 1000.00",
+            "9401, 1, , 1000.00", ", , , 0.00"})
+    void acceptsItemsWithNothingMissing(String code, String quantity, String rate, String value) {
+        assertThat(readItems("", priced(code, quantity, rate, value)).issues())
+                .noneMatch(issue -> issue.field().startsWith("lines"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({", 2, 500.00, hsnSac", "9401, , 500.00, quantity", "9401, 2, , rate"})
+    void asksAPersonAboutASkippedItemValue(String code, String quantity, String rate, String field) {
+        assertThat(readItems("", priced("9401", "1", "1000.00", "1000.00"), priced(code, quantity, rate, "1000.00"))
+                .issues()).singleElement().matches(Issue::isError).matches(issue -> issue.rule().isAboutReading())
+                .extracting(Issue::field).isEqualTo("lines[2]." + field);
+    }
+
+    @Test
+    void reportsAnItemValueOnlyOnce() {
+        InvoiceValues read = new InvoiceValues(null, "S", null, null, null, null,
+                amounts("1000.00", "0.00", "0.00", "1000.00"), List.of(priced(null, "2", "500.00", "1000.00")));
+        Issue invented = Issue.error(Rule.NOT_IN_DOCUMENT, "lines[1].hsnSac", "a value printed on the invoice", "7777");
+        assertThat(DisagreementResolver.resolve(PdfText.ofPages(""), CLIENT,
+                new ExtractedInvoice(read, List.of(invented))).issues()).containsExactly(invented);
+    }
+
+    private static Line priced(String code, String quantity, String rate, String value) {
+        return new Line("x", code, number(quantity), number(rate), number(value), number("18"), null, null,
+                number(value).multiply(number("0.18")).setScale(2));
+    }
+
     private static ExtractedInvoice readItems(String text, Line... lines) {
         InvoiceValues read = new InvoiceValues(null, "S", null, null, null, null, amounts("1.00", "0.00", "0.00", "1.00"),
                 List.of(lines));
@@ -207,7 +239,7 @@ class DisagreementResolverTest {
     }
 
     private static ExtractedInvoice resolve(PdfText pdf, String supplier, String number, String date, Amounts amounts) {
-        Line line = new Line("Cable", null, number("1"), number("253.39"), number("253.39"), number("18"), null, null,
+        Line line = new Line("Cable", "8544", number("1"), number("253.39"), number("253.39"), number("18"), null, null,
                 number("45.61"));
         InvoiceValues values = new InvoiceValues(supplier, "Shop", null, number, LocalDate.parse(date), "32", amounts,
                 List.of(line));

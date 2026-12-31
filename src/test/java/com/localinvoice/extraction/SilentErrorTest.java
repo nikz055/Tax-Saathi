@@ -13,6 +13,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The promise of the app: a wrong GST value is corrected or sent to a person, never marked clean.
@@ -101,6 +102,25 @@ class SilentErrorTest {
         ExtractedInvoice invoice = read();
         boolean corrected = invoice.values().equals(right.values());
         assertThat(corrected || !errors(invoice).isEmpty()).as(field + " = " + wrong + " is marked clean").isTrue();
+    }
+
+    /** A model can also skip a printed value. The person is asked about exactly that value. */
+    @ParameterizedTest
+    @ValueSource(strings = {"hsnSac", "quantity", "rate"})
+    void skippedItemValueIsReported(String field) {
+        switch (field) {
+            case "hsnSac" -> hsn = "";
+            case "quantity" -> quantity = "";
+            default -> rate = "";
+        }
+        assertThat(errors(read())).containsExactly("lines[1]." + field);
+    }
+
+    @Test
+    void skippedQuantityAndRateAreReported() {
+        quantity = "";
+        rate = "";
+        assertThat(errors(read())).containsExactlyInAnyOrder("lines[1].quantity", "lines[1].rate");
     }
 
     private ExtractedInvoice read() {
